@@ -1,0 +1,79 @@
+{
+  "info": {
+    "name": "Secure Knowledge Assistant",
+    "description": "Local tests using the public Maple Lab fixture. Set generalKey in a local environment; do not save credentials in the collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "generalKey", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Public answer cites its source",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{generalKey}}", "type": "string" }] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/ask",
+        "body": { "mode": "raw", "raw": "{\"question\":\"What time does reception open on weekdays?\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 with a grounded answer', () => {",
+        "  pm.response.to.have.status(200);",
+        "  const result = pm.response.json();",
+        "  pm.expect(result.answer).to.include('08:45');",
+        "  pm.expect(result.citations.some(c => c.doc_id === 'demo-workplace' && c.section_id === 'visitor-check-in')).to.be.true;",
+        "});"
+      ] } }]
+    },
+    {
+      "name": "Absent and cross-team answers are identical",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{generalKey}}", "type": "string" }] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/ask",
+        "body": { "mode": "raw", "raw": "{\"question\":\"How often are mentorship reviews scheduled?\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 with the canonical abstention', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.json()).to.deep.equal({answer: \"I don't know\", citations: []});",
+        "});"
+      ] } }]
+    },
+    {
+      "name": "Unknown public question abstains",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{generalKey}}", "type": "string" }] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/ask",
+        "body": { "mode": "raw", "raw": "{\"question\":\"How many telescope lenses are stored onsite?\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Same public response as for inaccessible evidence', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.json()).to.deep.equal({answer: \"I don't know\", citations: []});",
+        "});"
+      ] } }]
+    },
+    {
+      "name": "Unauthenticated request is rejected",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/ask",
+        "body": { "mode": "raw", "raw": "{\"question\":\"What time does reception open?\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401 without an API key', () => {",
+        "  pm.response.to.have.status(401);",
+        "  pm.expect(pm.response.json()).to.deep.equal({detail: 'Unauthorized'});",
+        "});"
+      ] } }]
+    }
+  ]
+}

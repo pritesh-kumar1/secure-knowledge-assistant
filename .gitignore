@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+var/
+sample_docs/
+*.sqlite3*
+*.jsonl
+*.mp4
+/docker/wheels/*
+!/docker/wheels/.gitkeep

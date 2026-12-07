@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!app/
+!app/**
+!demo_docs/
+!demo_docs/**
+!docker/
+!docker/wheels/
+!docker/wheels/.gitkeep
+!docker/wheels/*.whl
+app/**/__pycache__/
